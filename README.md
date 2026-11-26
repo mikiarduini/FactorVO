@@ -114,7 +114,7 @@ python main.py --config config/euroc_superpoint.yaml
 ```
 
 ⚠️ **L'estrazione delle feature con le reti su CPU è lenta: circa 3 h 30 min** per l'intera sequenza
-(~5.5 s per frame su 4 core). Al primo avvio i pesi di SuperPoint e LightGlue vengono scaricati
+(~5.5 s per frame su 4 core). Per evitarla si può usare la cache già pronta (sezione 4.4). Al primo avvio i pesi di SuperPoint e LightGlue vengono scaricati
 automaticamente (~50 MB, serve internet). Il risultato viene salvato in
 `data/features_cache_euroc_v201_superpoint.npz`; le esecuzioni successive possono ripartire da lì (sotto).
 Con una GPU NVIDIA si può impostare `frontend.device: "cuda"` nel config: molto più veloce, ma i risultati
@@ -135,13 +135,30 @@ python main.py --config config/euroc_superpoint.yaml --mode optimize
 
 Lo stesso vale per `config/default.yaml`.
 
-### 4.4 Opzioni utili
+### 4.4 Cache pronte (consigliato per SuperPoint)
+
+Le cache con le tracce usate per i risultati del report sono allegate alla
+[Release v1.0](https://github.com/mikiarduini/FactorVO/releases/tag/v1.0). Con quella di SuperPoint si evitano
+le ~3 h 30 min di estrazione:
+
+```bash
+wget -P data/ https://github.com/mikiarduini/FactorVO/releases/download/v1.0/features_cache_euroc_v201_superpoint.npz
+wget -P data/ https://github.com/mikiarduini/FactorVO/releases/download/v1.0/features_cache_euroc_v201_full.npz
+
+python main.py --config config/euroc_superpoint.yaml --mode optimize   # SuperPoint + LightGlue + IMU
+python main.py --config config/default.yaml --mode optimize            # FAST+KLT + IMU
+```
+
+`--mode optimize` legge le tracce dalla cache, ma serve comunque il dataset in `data/` (calibrazione,
+timestamp, IMU e ground truth). In questa modalità le reti neurali non vengono caricate.
+
+### 4.5 Opzioni utili
 
 - `--no-show`: alla fine non apre il browser. La mappa 3D `map_3d.html` viene **salvata comunque**.
 - `imu.use_in_ba: false` (nel config): BA solo visivo, con valutazione Sim(3) come nella pipeline monoculare.
 - `imu.ba_mode: "batch"`: BA visivo-inerziale in un'unica ottimizzazione (prima versione, vedi report §6.3).
 
-### 4.5 Baseline del docente (KITTI 04)
+### 4.6 Baseline del docente (KITTI 04)
 
 ```bash
 python main.py --config config/kitti_04.yaml
