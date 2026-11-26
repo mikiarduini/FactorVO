@@ -39,7 +39,7 @@ sudo apt update && sudo apt install -y libgl1 libglib2.0-0 curl unzip
 ## 2. Installazione
 
 ```bash
-git clone <URL-del-repository> FactorVO
+git clone https://github.com/mikiarduini/FactorVO FactorVO
 cd FactorVO
 
 # 1. uv, per creare un ambiente Python 3.10 isolato
