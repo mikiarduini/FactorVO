@@ -1,0 +1,42 @@
+# Original configuration of the baseline (KITTI 04, 25 frame).
+# Conserved in order to reproduce baseline results to be writed in the report.
+paths:
+  feature_cache: "data/features_cache.npz"   # same cache already present in data/features_cache.npz
+  output_dir: "outputs"
+
+dataset:
+  name: "KITTI"
+  images_glob: "./data/KITTI/04/image_0/*.png"
+  max_frames: 25
+  intrinsics:
+    fx: 718.856
+    fy: 718.856
+    cx: 607.1928
+    cy: 185.2157
+  dist_coeffs: [0.0, 0.0, 0.0, 0.0, 0.0]
+
+frontend:
+  type: "fast_klt"
+  fast_threshold: 25
+  min_features: 2000
+
+geometry:
+  ransac_prob: 0.999
+  ransac_thresh: 1.0
+  min_pnp_points: 6
+  # Parameters added after the baseline (see config/default.yaml for comments)
+  pnp_reproj_thresh: 2.0
+  init_max_frame: 24
+  init_min_flow_px: 15.0
+  init_min_points: 100
+  init_min_median_angle_deg: 1.0
+  max_reproj_error_px: 2.0
+  min_triangulation_angle_deg: 2.0
+  retriangulation_threshold: 150
+  min_track_age_frames: 5
+
+backend:
+  pixel_sigma: 1.0
+  cauchy_k: 3.0
+  min_track_length: 3
+  max_iterations: 100

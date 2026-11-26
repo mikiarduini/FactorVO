@@ -1,0 +1,87 @@
+# EuRoC V2_01 with the neural frontend (SuperPoint + LightGlue).
+# Everything except `paths` and `frontend` is identical to config/default.yaml.
+paths:
+  feature_cache: "data/features_cache_euroc_v201_superpoint.npz"
+  output_dir: "outputs/euroc_v201_superpoint"
+
+dataset:
+  name: "EuRoC"
+  root: "./data/EuRoC/V2_01_easy/mav0"
+  camera: "cam0"
+  # Intrinsics and distortion are NOT set here: they are read from <root>/cam0/sensor.yaml
+  trim_to_groundtruth: true   # drop initial/final frames without ground truth
+  gt_max_dt_ms: 2.5           # max time offset image <-> ground-truth sample
+  start_frame: 0              # index of the first frame (after the trim)
+  max_frames: null            # all frames (2240 after the ground-truth trim)
+  load_imu: true              # read imu0/ (gyroscope + accelerometer, 200 Hz)
+
+imu:
+  static_window_s: 0.5        # [s] window used to detect the initial static phase
+  static_max_acc_std: 0.35    # [m/s^2] max std of |acc| in a static window (vibrations of the motors)
+  vi_init_window_s: 10.0      # [s] of motion used to estimate the metric scale (longer: visual scale drift)
+  use_in_ba: true             # visual-inertial BA (false = visual-only BA, Sim(3) evaluation)
+  ba_mode: "incremental"      # "incremental" (iSAM2, IMU-predicted initial values) or "batch" (one LM)
+  noise_inflation: 10.0       # white noise = datasheet x this (motor vibrations: 5-13x measured)
+  bias_rw_inflation: 1.0      # bias random walk = datasheet x this (larger: biases absorb scale errors)
+  prior_acc_bias_sigma: 0.2   # [m/s^2] prior on the initial accelerometer bias (around 0)
+  prior_gyro_bias_sigma: 0.01 # [rad/s] prior on the initial gyroscope bias (static-phase estimate)
+  point_prior_sigma_m: 5.0    # [m] very weak prior on each map point (keeps iSAM2 well-posed)
+  triangulation_max_reproj_px: 3.0   # incremental BA: max reprojection error of a new point
+  triangulation_min_angle_deg: 1.0   # incremental BA: min parallax of a new point
+  final_batch_iterations: 0   # optional batch LM after the incremental BA (0 = off)
+
+frontend:
+  type: "superpoint_lightglue"   # neural frontend (FAST+KLT: config/default.yaml)
+  device: "cpu"           # "cpu" (reference results), "cuda" or "auto" (cuda if available)
+  border_px: 10           # drop keypoints within this distance of the image border
+  ransac_thresh_px: 1.0   # [px] fundamental-matrix RANSAC check on every set of matches
+  anchor_min_match_ratio: 0.3   # move the anchor frame when < 30% of its keypoints are found again
+  superpoint:
+    max_keypoints: 1024        # keep the N best keypoints per image
+    detection_threshold: 0.0005
+    nms_radius: 4              # [px] non-maximum suppression (spacing between keypoints)
+  lightglue:
+    depth_confidence: 0.95     # adaptive early stopping (-1 = off)
+    width_confidence: 0.99     # adaptive point pruning (-1 = off)
+    filter_threshold: 0.1      # minimum match confidence
+
+geometry:
+  ransac_prob: 0.999
+  ransac_thresh: 1.0                 # [px] essential matrix RANSAC threshold
+  min_pnp_points: 6                  # hard minimum for PnP
+  pnp_reproj_thresh: 2.0             # [px] PnP RANSAC inlier threshold
+
+  # Initialization: second view chosen automatically by parallax
+  init_max_frame: 300                # search the second view in frames 1..init_max_frame
+  init_min_flow_px: 15.0             # [px] median optical flow pre-check
+  init_min_points: 100               # min. valid triangulated points
+  init_min_median_angle_deg: 1.0     # [deg] min. median triangulation angle
+
+  # Triangulation filters (initialization and dynamic re-triangulation)
+  max_reproj_error_px: 2.0           # [px] max reprojection error in every view
+  min_triangulation_angle_deg: 2.0   # [deg] min. angle between the two viewing rays (1.0: many bad points culled; 3.0: init fails)
+
+  # Dynamic re-triangulation
+  retriangulation_threshold: 150     # trigger if map points visible in the next frame < this
+  min_track_age_frames: 5            # skip tracks younger than this (too little parallax)
+  pnp_fallback_motion_model: true   # if PnP has too few matches, predict the pose (constant velocity) instead of stopping
+
+keyframes:
+  enabled: true              # false = baseline behaviour (every frame in the BA)
+  kf_max_flow_px: 25.0       # [px] new keyframe if median flow w.r.t. last keyframe exceeds this
+  kf_min_track_ratio: 0.7    # new keyframe if fewer than this fraction of the last keyframe tracks survive
+  kf_max_gap: 10             # [frames] max distance between two keyframes
+  kf_min_track_length: 10     # count only tracks lasting >= 10 frames (SuperPoint tracks are short); see src/keyframes.py
+
+backend:
+  pixel_sigma: 1.0
+  cauchy_k: 3.0
+  min_track_length: 3        # min. number of (keyframe) observations per point
+  max_iterations: 100
+  recover_min_points: 15     # non-keyframes: min. optimized points for the PnP refinement
+  recover_reproj_thresh: 2.0 # [px] PnP RANSAC threshold for the non-keyframes
+
+evaluation:
+  rpe_delta_frames: 20      # RPE interval: 20 frames = 1 s at 20 Hz
+  max_point_dist_m: 5.0     # map plot/PLY: drop points farther than this from the trajectory
+  show_map: true            # write map_3d.html and open it in the browser at the end (disable with --no-show)

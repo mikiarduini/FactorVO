@@ -1,0 +1,16 @@
+# Versions used for the results in report/report.md (Python 3.10).
+# Install the CPU-only PyTorch FIRST, then this file:
+#   pip install torch==2.14.1 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements.txt
+numpy==1.26.4
+matplotlib==3.8
+opencv-python==4.11.0.86
+gtsam==4.2
+tqdm
+plotly
+pyyaml
+# Neural frontend (SuperPoint + LightGlue)
+torch==2.14.1
+torchvision==0.29.2
+kornia
+lightglue @ git+https://github.com/cvg/LightGlue.git@5a650c444718caffc2669dc0094cde908f42dd73
